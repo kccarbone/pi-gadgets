@@ -8,7 +8,7 @@ const sleep = (ms: number) => new Promise(r => setTimeout(r, ms));
 const hex = (num: number) => num.toString(16).toUpperCase().padStart(2, '0');
 const style = (str: string, ...codes: string[]) => `\x1b[${codes.join(';')}m${str}\x1b[0m`;
 
-const chip = new Device();
+const chip = new Device(0x75);
 let frame = 0, index = 0, bright = 0;
 
 const session = new InteractiveSession();

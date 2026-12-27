@@ -8,7 +8,7 @@ const APPLY_REGISTER = 0x16;
 const RESET_REGISTER = 0x17;
 
 const log = new Logger('piglow-test');
-config.threshold = env.LOGLEVEL ?? Levels.TRACE;
+if (!env.LOGLEVEL) config.threshold = Levels.TRACE;
 
 log.info('Starting test');
 const piglow = new BaseDevice(0x54);

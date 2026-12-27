@@ -7,7 +7,7 @@ const fonts: any = {};
 const { Device } = SSD1306;
 const sleep = (ms: number) => new Promise(r => setTimeout(r, ms));
 const log = new Logger('oled-text');
-config.threshold = env.LOGLEVEL ?? Levels.DEBUG;
+if (!env.LOGLEVEL) config.threshold = Levels.DEBUG;
 
 function getFont(fontName: string) {
   try {

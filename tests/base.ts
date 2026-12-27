@@ -6,7 +6,7 @@ import { BaseDevice } from '../src';
 const sleep = (ms: number) => new Promise(r => setTimeout(r, ms));
 const hex = (num: number) => num.toString(16).toUpperCase().padStart(2, '0');
 const log = new Logger('base');
-config.threshold = env.LOGLEVEL ?? Levels.TRACE;
+if (!env.LOGLEVEL) config.threshold = Levels.TRACE;
 
 
 log.info('Connecting to device...');

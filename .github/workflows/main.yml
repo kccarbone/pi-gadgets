@@ -1,49 +1,87 @@
 name: CI
 
-on: 
+on:
   push:
-    branches: [ main ]
-
+    branches: [main]
   workflow_dispatch:
+
+permissions: {}
+
+concurrency:
+  group: publish
+  cancel-in-progress: false
 
 jobs:
   publish:
     runs-on: ubuntu-latest
+    permissions:
+      contents: write # create the GitHub release
+      id-token: write # authenticate with npm via OIDC
     steps:
       - name: Checkout
-        uses: actions/checkout@v4
-      - name: Setup node
-        uses: actions/setup-node@v4
+        uses: actions/checkout@v7
         with:
-          node-version: latest
+          persist-credentials: false
+
+      - name: Setup node
+        uses: actions/setup-node@v7
+        with:
+          node-version: lts/*
+          registry-url: https://registry.npmjs.org
+          package-manager-cache: false # never use caching in release builds
+
+      - name: Install dependencies
+        run: npm ci
+
       - name: Build library
-        run: |
-          npm run clean
-          npm install
-          npm run build
+        run: npm run build
+
       - name: Pack library
         id: pack
         run: |
           mkdir -p out/lib
-          cp package.json out/
-          cp LICENSE out/
+          cp package.json LICENSE out/
           cp -r build/src/* out/lib/
-          npm pack out/
-          echo "pkgFile=$(find *.tgz)" >> "$GITHUB_OUTPUT"
-      - name: Test out
+          echo "file=$(npm pack ./out | tail -n 1)" >> "$GITHUB_OUTPUT"
+
+      - name: Check version
+        id: version
         run: |
-          echo "./${{ steps.pack.outputs.pkgFile }}"
+          name=$(node -p "require('./package.json').name")
+          version=$(node -p "require('./package.json').version")
+          echo "version=$version" >> "$GITHUB_OUTPUT"
+
+          # Prerelease versions (e.g. 1.1.0-beta3) must not become "latest"
+          case "$version" in
+            *-*) echo "tag=next" >> "$GITHUB_OUTPUT" ;;
+            *)   echo "tag=latest" >> "$GITHUB_OUTPUT" ;;
+          esac
+
+          if [ -n "$(npm view "$name@$version" version 2>/dev/null)" ]; then
+            echo "::notice::$name@$version is already on npm, skipping publish"
+            echo "publish=false" >> "$GITHUB_OUTPUT"
+          else
+            echo "publish=true" >> "$GITHUB_OUTPUT"
+          fi
+
       - name: Publish to npm
-        id: publish
-        uses: JS-DevTools/npm-publish@v3
-        with:
-          strategy: all
-          package: ./${{ steps.pack.outputs.pkgFile }}
-          access: public
-          token: ${{ secrets.NPM_TOKEN }}
-      - if: ${{ steps.publish.outputs.type }}
-        name: Publish GitHub release
-        uses: softprops/action-gh-release@v1
-        with:
-          tag_name: ${{ steps.publish.outputs.version }}
-          files: ./${{ steps.pack.outputs.pkgFile }}
+        if: steps.version.outputs.publish == 'true'
+        env:
+          PKG_FILE: ${{ steps.pack.outputs.file }}
+          DIST_TAG: ${{ steps.version.outputs.tag }}
+        run: npm publish "./$PKG_FILE" --access public --tag "$DIST_TAG"
+
+      - name: Publish GitHub release
+        if: steps.version.outputs.publish == 'true'
+        env:
+          GH_TOKEN: ${{ github.token }}
+          GH_REPO: ${{ github.repository }}
+          PKG_FILE: ${{ steps.pack.outputs.file }}
+          VERSION: ${{ steps.version.outputs.version }}
+          PRERELEASE: ${{ steps.version.outputs.tag == 'next' }}
+        run: |
+          gh release create "$VERSION" "./$PKG_FILE" \
+            --target "$GITHUB_SHA" \
+            --title "$VERSION" \
+            --generate-notes \
+            --prerelease="$PRERELEASE"

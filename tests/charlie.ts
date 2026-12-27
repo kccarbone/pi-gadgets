@@ -7,7 +7,7 @@ import { FL3731 } from '../src';
 const { Device, SETTING } = FL3731;
 
 const log = new Logger('charlie-lines');
-config.threshold = env.LOGLEVEL ?? Levels.INFO;
+if (!env.LOGLEVEL) config.threshold = Levels.INFO;
   
 const chip = new Device();
 const font = fonts.oled_5x7;

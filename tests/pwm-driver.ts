@@ -5,7 +5,7 @@ import { setBit } from '../src/utils/bytelib';
 import { bin } from '../src/utils/formatting';
 
 const log = new Logger('base');
-config.threshold = env.LOGLEVEL ?? Levels.TRACE;
+if (!env.LOGLEVEL) config.threshold = Levels.TRACE;
 
 /*
  * Test of PCA9685 pwm driver IC

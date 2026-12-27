@@ -7,7 +7,7 @@ import { bytesToInt } from '../src/utils/bytelib';
 const sleep = (ms: number) => new Promise(r => setTimeout(r, ms));
 const hex = (num: number) => num.toString(16).toUpperCase().padStart(2, '0');
 const log = new Logger('battery');
-config.threshold = env.LOGLEVEL ?? Levels.DEBUG;
+if (!env.LOGLEVEL) config.threshold = Levels.DEBUG;
 
 
 function twoByteSigned(bytes: number[]) {

@@ -4,7 +4,7 @@ import { Device, Pixel, PinMapping } from '../src/drivers/seesaw';
 import { sleep } from '../src/utils/timing';
 
 const log = new Logger('seesaw');
-config.threshold = env.LOGLEVEL ?? Levels.TRACE;
+if (!env.LOGLEVEL) config.threshold = Levels.TRACE;
 let exited = false;
 
 log.info('Connecting to device...');

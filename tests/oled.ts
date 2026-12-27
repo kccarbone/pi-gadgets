@@ -9,7 +9,7 @@ const DISPH = 32;
 // Logging
 const sleep = (ms: number) => new Promise(r => setTimeout(r, ms));
 const log = new Logger('oled');
-config.threshold = env.LOGLEVEL ?? Levels.TRACE;
+if (!env.LOGLEVEL) config.threshold = Levels.TRACE;
 
 // Init
 log.info('initializing...');

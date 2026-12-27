@@ -6,7 +6,7 @@ import { RGB, RGBW } from '../src/utils/color';
 import { colorTest, demoReel } from './frames';
 
 const log = new Logger('base');
-config.threshold = env.LOGLEVEL ?? Levels.INFO;
+if (!env.LOGLEVEL) config.threshold = Levels.INFO;
 
 // Pixel setup
 const stringLength = 16;
